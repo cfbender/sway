@@ -3,13 +3,20 @@ package app.sway.cues;
 public class MotionTest {
     public static void main(String[] args) {
         double last = 0;
-        for (int percent = 0; percent <= 100; percent++) {
+        for (int percent = 0; percent <= 200; percent++) {
             Motion m = new Motion();
             m.sensitivity = percent / 50.;
             for (int i = 0; i < 25; i++) m.sample(.02, -1, 0, 0, 0, 9.81, 0, 0);
-            assert m.x > last && m.x < 1;
+            assert m.x > last && m.x < (percent <= 100 ? 1 : 2);
             last = m.x;
         }
+        Motion boosted = new Motion();
+        boosted.sensitivity = 4;
+        for (int i = 0; i < 75; i++) boosted.sample(.02, .14, 0, -2, 0, 9.81, 0, 0);
+        assert boosted.x < -.07 && boosted.y > 1.8;
+        boosted.reset();
+        for (int i = 0; i < 75; i++) boosted.sample(.02, .08, 0, -.08, 0, 9.81, 0, 0);
+        assert boosted.x == 0 && boosted.y == 0;
         for (int hz : new int[]{25, 50, 100}) {
             Motion m = new Motion();
             double dt = 1.0 / hz;

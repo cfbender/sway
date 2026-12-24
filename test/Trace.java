@@ -11,7 +11,7 @@ public class Trace {
                     System.out.printf(Locale.ROOT, "[%d,%.5f,%.5f,%.2f,%.0f],", side, u, v, size, base));
         }
         System.out.print("],traces=[");
-        for (int sensitivity = 0; sensitivity <= 100; sensitivity++) {
+        for (int sensitivity = 0; sensitivity <= 200; sensitivity++) {
             Motion m = new Motion();
             m.sensitivity = sensitivity / 50.;
             System.out.print("[");

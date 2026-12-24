@@ -26,18 +26,22 @@ final class Motion {
 
         // Limit short impulses before smoothing; apply the threshold after
         // smoothing so opposite halves of a hand shake cancel each other.
-        double mix = 1 - Math.exp(-dt / (0.26 - sensitivity * 0.06));
+        // Above Strong, boost sustained motion without shortening the hand-shake filter.
+        double filter = Math.min(sensitivity, 2);
+        double boost = Math.max(0, sensitivity - 2) / 2;
+        double mix = 1 - Math.exp(-dt / (0.26 - filter * 0.06));
         lateral += (clip(right) - lateral) * mix;
         forward += (clip(ahead) - forward) * mix;
         double ease = 1 - Math.exp(-dt / 0.105);
-        x += (-response(lateral) - x) * ease;
-        y += (response(forward) - y) * ease;
+        double threshold = 0.42 - 0.13 * filter - 0.06 * boost;
+        double gain = 0.55 + filter * 0.2;
+        x += (-response(lateral, threshold, gain) * (1 + boost) - x) * ease;
+        y += (response(forward, threshold, gain) * (1 + boost) - y) * ease;
     }
 
     private static double clip(double a) { return Math.max(-3, Math.min(3, a)); }
 
-    private double response(double a) {
-        double threshold = 0.42 - 0.13 * sensitivity;
-        return Math.copySign(Math.tanh(Math.max(0, Math.abs(a) - threshold) * (0.55 + sensitivity * 0.2)), a);
+    private static double response(double a, double threshold, double gain) {
+        return Math.copySign(Math.tanh(Math.max(0, Math.abs(a) - threshold) * gain), a);
     }
 }
