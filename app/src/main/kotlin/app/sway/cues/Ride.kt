@@ -21,7 +21,6 @@ import android.media.Image
 import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
-import android.view.Gravity
 import android.view.Surface
 import android.view.View
 import android.view.WindowManager
@@ -40,7 +39,7 @@ class Ride : Service(), SensorEventListener {
     private val motion = Motion()
     private var sensors: SensorManager? = null
     private lateinit var windows: WindowManager
-    private val edges = ArrayList<Dots>(2)
+    private var overlay: Dots? = null
     var hidden = false
         private set
     var car: String? = null
@@ -69,7 +68,7 @@ class Ride : Service(), SensorEventListener {
         if (active != null) {
             if (intent.action == "visibility") {
                 hidden = !hidden
-                for (edge in edges) edge.visibility = if (hidden) View.GONE else View.VISIBLE
+                overlay?.visibility = if (hidden) View.GONE else View.VISIBLE
                 if (hidden && contrast != null) stopContrast() else notifyRide()
             }
             return START_NOT_STICKY
@@ -88,7 +87,6 @@ class Ride : Service(), SensorEventListener {
         }
         listen(Sensor.TYPE_GYROSCOPE)
         update()
-        val width = Math.round(64 * resources.displayMetrics.density)
         // Android 12+ blocks touches through overly opaque overlay windows.
         val opacity = if (Build.VERSION.SDK_INT >= 31) {
             minOf(0.79f, getSystemService(InputManager::class.java)!!.maximumObscuringOpacityForTouch)
@@ -96,17 +94,12 @@ class Ride : Service(), SensorEventListener {
             0.79f
         }
         try {
-            for (gravity in intArrayOf(Gravity.LEFT, Gravity.RIGHT)) {
-                val dots = Dots(gravity == Gravity.LEFT)
-                val params = WindowManager.LayoutParams(
-                    width, MATCH_PARENT, TYPE_APPLICATION_OVERLAY,
-                    FLAG_NOT_FOCUSABLE or FLAG_NOT_TOUCHABLE, PixelFormat.TRANSLUCENT
-                )
-                params.alpha = opacity
-                params.gravity = gravity or Gravity.TOP
-                windows.addView(dots, params)
-                edges.add(dots)
-            }
+            val params = WindowManager.LayoutParams(
+                MATCH_PARENT, MATCH_PARENT, TYPE_APPLICATION_OVERLAY,
+                FLAG_NOT_FOCUSABLE or FLAG_NOT_TOUCHABLE, PixelFormat.TRANSLUCENT
+            )
+            params.alpha = opacity
+            overlay = Dots().also { windows.addView(it, params) }
             active = this
         } catch (e: WindowManager.BadTokenException) {
             fail("Allow Sway to display over other apps, then try again.")
@@ -173,11 +166,11 @@ class Ride : Service(), SensorEventListener {
         contrast?.close() ?: return
         contrast = null
         notifyRide()
-        for (edge in edges) edge.invalidate()
+        overlay?.invalidate()
     }
 
     fun sampleContrast(frame: Image, screen: Point) {
-        for (edge in edges) edge.sample(frame, screen)
+        overlay?.sample(frame, screen)
     }
 
     private fun fail(message: String) {
@@ -191,7 +184,7 @@ class Ride : Service(), SensorEventListener {
         color = 0xff000000.toInt() or prefs.getInt("color", 0x111719)
         opacity = Math.round(2.55f * prefs.getInt("opacity", 100))
         radius = (4 + prefs.getInt("size", 1) * 1.5f) * resources.displayMetrics.density
-        for (edge in edges) edge.invalidate()
+        overlay?.invalidate()
     }
 
     private fun listen(type: Int): Boolean {
@@ -205,7 +198,8 @@ class Ride : Service(), SensorEventListener {
         contrast?.close()
         contrast = null
         sensors?.unregisterListener(this)
-        for (edge in edges) windows.removeView(edge)
+        overlay?.let { windows.removeView(it) }
+        overlay = null
         super.onDestroy()
     }
 
@@ -242,7 +236,7 @@ class Ride : Service(), SensorEventListener {
             rotation = r
             motion.reset()
             flow.reset()
-            for (edge in edges) edge.invalidate()
+            overlay?.invalidate()
             return
         }
         when (r) {
@@ -264,11 +258,11 @@ class Ride : Service(), SensorEventListener {
             )
         }
         if (!hidden && Math.hypot(motion.x, motion.y) > .015) {
-            for (edge in edges) edge.postInvalidateOnAnimation()
+            overlay?.postInvalidateOnAnimation()
         }
     }
 
-    private inner class Dots(val left: Boolean) : View(this@Ride) {
+    private inner class Dots : View(this@Ride) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val origin = IntArray(2)
         val xs = FloatArray(Bubbles.COUNT)
@@ -306,11 +300,12 @@ class Ride : Service(), SensorEventListener {
                 lastFrame = now
             }
             index = 0
-            flow.draw(left, height.toDouble() / width, (radius / width).toDouble()) { inset, height, scale, alpha ->
+            val dp = resources.displayMetrics.density.toDouble()
+            flow.draw(width / dp, height / dp, radius / dp) { u, v, scale, alpha ->
                 val slot = index++
-                val x = (width * (if (left) inset else 1 - inset)).toFloat()
+                val x = (width * u).toFloat()
                 xs[slot] = x
-                val y = (getHeight() * height).toFloat()
+                val y = (height * v).toFloat()
                 ys[slot] = y
                 if (alpha * scale < .005) return@draw
                 val fill = if (contrast == null) color else if (light[slot]) 0xff111719.toInt() else Color.WHITE

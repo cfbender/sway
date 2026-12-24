@@ -9,6 +9,28 @@ import org.junit.Test
 
 class BubblesTest {
     @Test
+    fun dotsCrossTheCenterWithoutWrappingOrFading() {
+        for ((width, height) in listOf(384.0 to 800.0, 800.0 to 384.0)) {
+            val field = Bubbles()
+            var crossed = false
+            var previous = 20.48
+            repeat(400) {
+                field.advance(1.0 / 60, 1.0, 0.0)
+                var index = 0
+                field.draw(width, height, 5.5) { x, _, _, alpha ->
+                    if (index++ == 0 && !crossed) {
+                        assertEquals(1.08 * 64 / 60, x * width - previous, .0001)
+                        assertEquals(1.0, alpha, 0.0)
+                        previous = x * width
+                        crossed = x > .5
+                    }
+                }
+            }
+            assertTrue(crossed)
+        }
+    }
+
+    @Test
     fun gentleNudgesGlideHalfwayThenReturnHome() {
         for (left in listOf(true, false)) {
             for (input in listOf(doubleArrayOf(0.2, 0.0), doubleArrayOf(0.0, -0.15))) {
@@ -87,7 +109,7 @@ class BubblesTest {
         assertEquals(full[3][0], near[3][0], 0.0)
         repeat(24) { merge.advance(1.0 / 60, 0.0, 0.07) }
         val joined = frame(merge, true)
-        assertTrue(abs(joined[13][0] - joined[3][0]) < 0.02)
+        assertTrue(distance(joined[13], joined[3]) < 1.28)
         assertTrue(joined[13][3] < full[13][3])
     }
 
@@ -196,15 +218,15 @@ class BubblesTest {
 
     private fun frame(field: Bubbles, left: Boolean, radius: Double = 5.5): List<DoubleArray> {
         val dots = mutableListOf<DoubleArray>()
-        field.draw(left, 12.5, radius / 64) { x, y, size, alpha ->
+        field.draw(384.0, 800.0, radius) { x, y, size, alpha ->
             assertTrue(alpha >= 0 && alpha <= 1 && size >= 0 && size <= 1)
             if (alpha > 0) assertTrue(x > 0 && x < 1 && y > 0 && y < 1)
-            dots.add(doubleArrayOf(if (left) x else 1 - x, y, alpha, size))
+            dots.add(doubleArrayOf(x, y, alpha, size))
         }
         assertEquals(Bubbles.COUNT, dots.size)
-        return dots
+        return if (left) dots.take(dots.size / 2) else dots.drop(dots.size / 2)
     }
 
     private fun distance(a: DoubleArray, b: DoubleArray): Double =
-        hypot(64 * (a[0] - b[0]), 800 * (a[1] - b[1]))
+        hypot(384 * (a[0] - b[0]), 800 * (a[1] - b[1]))
 }

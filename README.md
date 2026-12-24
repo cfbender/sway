@@ -2,9 +2,9 @@
 
 The car turns right. The dots drift left. You keep reading.
 
-![White dots drift along both edges through a right turn and a sweeping left turn in Sway’s simulated ride.](docs/turns.gif)
+![White dots drift across the screen through a right turn and a sweeping left turn in Sway’s simulated ride.](docs/turns.gif)
 
-Sway adds motion cues to the edges of whatever you're looking at on Android. Tap **Preview motion** to try those turns from your couch. Stick around for the acceleration and watch more dots join in. After a little nudge, the dots glide back into line. After a hard stop, they fade out in place and two steady rows fade back in.
+At rest, five dots line each edge of your Android screen. As the car moves, more dots join in and drift across the whole screen. Tap **Preview motion** to try those turns from your couch. After a little nudge, the dots glide back into line. After a hard stop, they fade out in place and two steady rows fade back in.
 
 ## On your next ride
 
@@ -14,7 +14,7 @@ Sway adds motion cues to the edges of whatever you're looking at on Android. Tap
 2. Allow notifications so you can hide the dots or stop the ride without leaving your app.
 3. Open something to read. If the dots follow every little tilt of your hand, slide **Motion sensitivity** toward **More filtering**. Missing gentle turns? Slide it the other way. That lets smaller movements through without speeding up the dots.
 
-If an app stops responding to taps, pull down the notification shade and tap **Hide dots**. Some apps block taps whenever another app draws over them, even just at the edges. Tap **Show dots** when you're done.
+If an app stops responding to taps, pull down the notification shade and tap **Hide dots**. Some apps block taps whenever another app draws over them. Tap **Show dots** when you're done.
 
 ## Dark mode at night, white pages by day
 

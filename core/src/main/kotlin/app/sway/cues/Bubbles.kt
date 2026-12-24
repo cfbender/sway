@@ -6,13 +6,12 @@ import kotlin.math.floor
 import kotlin.math.hypot
 
 class Bubbles {
-    // Coordinates are fractions of one edge strip (outside to inside) and screen height.
+    // Positions are fractions of the entire display.
     fun interface Sink {
         fun dot(inset: Double, height: Double, scale: Double, alpha: Double)
     }
 
-    private val leftEdge = Edge()
-    private val rightEdge = Edge()
+    private val dots = Array(COUNT) { Dot() }
     private var x = 0.0
     private var y = 0.0
     private var strength = 0.0
@@ -72,37 +71,32 @@ class Bubbles {
         driftX = 0.0
         driftY = 0.0
         needsFade = false
-        leftEdge.clear()
-        rightEdge.clear()
+        for (dot in dots) {
+            dot.peak = 0.0
+            dot.target = null
+        }
     }
 
-    fun draw(left: Boolean, aspect: Double, radius: Double, sink: Sink) {
-        val strip = if (left) leftEdge else rightEdge
+    fun draw(widthDp: Double, heightDp: Double, radiusDp: Double, sink: Sink) {
         var index = 0
-        seeds(left) { u, v, size, rank ->
-            val dx = if (left) u + x else u - x
-            val dy = v + y
-            val inset = dx - floor(dx)
-            val height = (dy - floor(dy)) * 1.11
-            val edge = minOf(minOf(inset, 1 - inset) / .24, minOf(height, 1 - height) / .08)
-                .coerceIn(0.0, 1.0)
-            val alpha = if (rank == 0.0) 1.0 else smooth((strength * 14 - rank + 1) / 3)
-            strip.dots[index++].place(inset, height, size * edge, alpha * smooth(edge))
+        // Preserve the original horizontal speed in dp as the canvas gets wider.
+        val shift = x * 64 / widthDp
+        for (side in 0..1) {
+            seeds(side == 0) { u, v, size, rank ->
+                val start = if (rank == 0.0) u * 64 / widthDp else u / 2
+                val dx = (if (side == 0) start else 1 - start) + shift
+                val dy = v + y
+                val inset = dx - floor(dx)
+                val height = (dy - floor(dy)) * 1.11
+                val edge = minOf(minOf(inset, 1 - inset) * widthDp / 15.36, minOf(height, 1 - height) / .08)
+                    .coerceIn(0.0, 1.0)
+                val alpha = if (rank == 0.0) 1.0 else smooth((strength * 14 - rank + 1) / 3)
+                dots[index++].place(inset, height, size * edge, alpha * smooth(edge))
+            }
         }
         // Apply opacity after merging so a field fade cannot attract neighbors.
         val opacity = smooth(1 - fade)
-        for (dot in strip.dots) dot.draw(strip.dots, aspect, radius, opacity, sink)
-    }
-
-    private class Edge {
-        val dots = Array(COUNT) { Dot() }
-
-        fun clear() {
-            for (dot in dots) {
-                dot.peak = 0.0
-                dot.target = null
-            }
-        }
+        for (dot in dots) dot.draw(dots, widthDp, heightDp, radiusDp, opacity, sink)
     }
 
     private class Dot {
@@ -125,14 +119,14 @@ class Bubbles {
             alpha = opacity
         }
 
-        fun draw(dots: Array<Dot>, aspect: Double, radius: Double, opacity: Double, sink: Sink) {
+        fun draw(dots: Array<Dot>, width: Double, height: Double, radius: Double, opacity: Double, sink: Sink) {
             if (alpha >= peak || alpha == 0.0) {
                 target = null
             } else if (target == null && peak > .1) {
-                var nearestGap = 2.0 / 64 // 2 dp between the visible rims
+                var nearestGap = 2.0 // dp between the visible rims
                 for (other in dots) {
                     if (other === this || other.alpha < 1) continue
-                    val distance = hypot(other.x - x, (other.y - y) * aspect)
+                    val distance = hypot((other.x - x) * width, (other.y - y) * height)
                     val gap = distance - radius * (peakSize + other.size)
                     if (gap < nearestGap) {
                         nearestGap = gap
@@ -157,7 +151,7 @@ class Bubbles {
     }
 
     companion object {
-        const val COUNT = 26
+        const val COUNT = 52
 
         private fun smooth(value: Double): Double {
             val t = value.coerceIn(0.0, 1.0)
@@ -166,9 +160,9 @@ class Bubbles {
 
         fun seeds(left: Boolean, sink: Sink) {
             repeat(6) { i -> sink.dot(.32, (.13 + i * .185) / 1.11, 1.0, 0.0) }
-            // Interleave ranks so new dots appear along the whole edge.
+            // Each group starts in one half, then travels freely through the center.
             repeat(12) { i ->
-                val offset = (i * .618 + (if (left) .18 else .38)) % 1
+                val offset = (i * .618 + (if (left) .843 else .38)) % 1
                 sink.dot(offset, (i + (if (left) .4 else .54)) / 12, .52 + .15 * (i % 4), 1.0 + i * 7 % 12)
             }
             repeat(8) { i ->

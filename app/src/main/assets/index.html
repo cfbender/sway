@@ -160,13 +160,15 @@ function smooth(value){
     const t=Math.max(0,Math.min(1,value));
     return t*t*(3-2*t);
 }
-const particles=seeds.map(([side])=>({side,style:dots.appendChild(document.createElement('i')).style,peak:0}));
+const particles=seeds.map(()=>({style:dots.appendChild(document.createElement('i')).style,peak:0}));
 function draw(){
-    const stripHeight=dots.clientHeight;
+    const w=dots.clientWidth,h=dots.clientHeight;
+    if(!w || !h) return;
     seeds.forEach(([side,u,v,size,rank],i)=>{
-        const dx=u+side*x, dy=v+y;
+        const start=rank===0?u*64/w:u/2;
+        const dx=(side>0?start:1-start)+x*64/w, dy=v+y;
         const inset=dx-Math.floor(dx), height=(dy-Math.floor(dy))*1.11;
-        const edge=Math.max(0,Math.min(1,Math.min(inset,1-inset)/.24,Math.min(height,1-height)/.08));
+        const edge=Math.max(0,Math.min(1,Math.min(inset,1-inset)*w/15.36,Math.min(height,1-height)/.08));
         const p=particles[i];
         const alpha=rank===0?1:smooth((strength*14-rank+1)/3);
         p.wrapped=Math.abs(p.inset-inset)>.5 || Math.abs(p.height-height)>.5;
@@ -174,13 +176,13 @@ function draw(){
         p.inset=inset; p.height=height; p.size=size*edge; p.alpha=alpha*smooth(edge);
     });
     for(const p of particles){
-        let {side,style,inset,height,size,alpha}=p;
+        let {style,inset,height,size,alpha}=p;
         if(alpha>=p.peak || !alpha) p.target=null;
         else if(!p.target && p.peak>.1){
             let nearestGap=2;
             for(const q of particles){
-                if(q===p || side!==q.side || q.alpha<1) continue;
-                const distance=Math.hypot((q.inset-inset)*64,(q.height-height)*stripHeight);
+                if(q===p || q.alpha<1) continue;
+                const distance=Math.hypot((q.inset-inset)*w,(q.height-height)*h);
                 const gap=distance-(4+1.5*settings.size)*(p.peakSize+q.size);
                 if(gap<nearestGap){ nearestGap=gap; p.target=q; }
             }
@@ -196,7 +198,7 @@ function draw(){
             p.peak=alpha; p.peakSize=size;
         }
         style.opacity=alpha*smooth(1-fade);
-        style.left=side>0?inset*64+'px':`calc(100% - ${inset*64}px)`;
+        style.left=inset*100+'%';
         style.top=height*100+'%';
         style.transform=`translate(-50%,-50%) scale(${size})`;
     }
