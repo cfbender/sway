@@ -1,6 +1,10 @@
 # Sway
 
-Manual motion cues for forward-facing passengers on Android 8 or later. Start a ride, choose Sway under **Display over other apps**, allow it, and return. Allow notifications for a stop shortcut, or stop from Sway. Some apps and sensitive Android screens hide overlays. Never use while driving.
+Motion cues for forward-facing passengers on Android 8 or later. Start a ride, choose Sway under **Display over other apps**, allow it, and return. Never use while driving.
+
+Allow notifications to hide, show or stop the dots from the notification shade. Sway uses two narrow edge windows. Some apps reject touches even when an overlay only covers part of the screen. Use **Hide dots** before interacting with those apps and **Show dots** afterward.
+
+For optional automatic rides, tap **Choose car**, grant Nearby devices access if asked, and choose a paired Bluetooth device. From the next connection, Sway starts when that device connects and stops on disconnect. Manual rides stay manual. This detects a connection, not movement or who is driving. Only enable it for cars where you ride as a passenger. Background restrictions may prevent automatic starts.
 
 Hold the phone in front of you, top edge up or pointing forward. The phone needs gravity and linear acceleration sensors. A gyroscope, when present, suppresses cues during fast rotations. Gentle reduces sensitivity at the cost of more delay. Slow hand movements can still look like vehicle motion. No location, screen capture, or network access is used.
 

@@ -16,7 +16,12 @@ public class Trace {
                 double turn = phase == 1 ? -a : phase == 3 ? a : 0;
                 double forward = phase == 0 ? a : phase == 2 ? -a : 0;
                 m.sample(.02, turn, 0, -forward, 0, 9.81, 0, 0);
-                System.out.printf(Locale.ROOT, "[%.4f,%.4f],", m.x, m.y);
+                System.out.print("[");
+                for (int side : new int[]{1, -1}) {
+                    Bubbles.draw(side * m.x, m.y, (inset, height, scale) ->
+                            System.out.printf(Locale.ROOT, "[%.4f,%.4f,%.3f],", side * inset, height, scale));
+                }
+                System.out.print("],");
             }
             System.out.print("],");
         }

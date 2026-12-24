@@ -28,6 +28,10 @@ button:active{opacity:.72}
 [hidden]{display:none}
 h2{font-size:16px;margin:26px 0 11px;font-weight:600}
 .row{border-radius:17px;gap:0;background:#1c2926;padding:4px;color:#bbcac4}
+#carRow{margin-top:24px;padding:6px 10px 6px 16px;gap:10px;color:inherit;font-size:15px;font-weight:600}
+#carRow span{flex:1;min-width:0;overflow-wrap:anywhere}
+#carRow small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:3px}
+#car{flex:none;color:var(--mint)}
 [aria-pressed=true]{background:#355448;color:var(--mint)}
 p,footer{color:var(--muted);font-size:13px;line-height:1.55;margin:10px 0 0}
 footer{border-top:1px solid #ffffff1f;margin-top:26px;padding-top:18px;gap:12px}
@@ -73,6 +77,12 @@ footer svg{flex:none}
 <p id="hint"></p>
 <h2 id="diameter">Dot size</h2>
 <div class="row size" role="group" aria-labelledby="diameter" id="size"><button>Small</button><button>Medium</button><button>Large</button></div>
+<div class="row" id="carRow">
+<svg width="20" height="24" viewBox="0 0 20 24" stroke="var(--mint)" stroke-width="1.8" stroke-linejoin="round" fill="none"><path d="M4 6l12 11-6 5V2l6 5L4 18"/></svg>
+<span>Automatic rides<small id="carLabel">Bluetooth · Off</small></span>
+<button id="car">Choose car</button>
+</div>
+<p id="carHelp">Start when your car connects and stop when it disconnects. Only enable this as a passenger.</p>
 <footer><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v2"/></svg><span>For passengers only. Face forward and hold your phone in front of you.</span></footer>
 </main>
 <script src="traces.js"></script>
@@ -85,20 +95,18 @@ for(let i=0;i<88;i++){
     const scale = (Math.abs(x-210)-70)/95 * (.45+Math.sin(i*32)**2);
     $('trees').insertAdjacentHTML('beforeend',`<use href="#fir" transform="translate(${x} ${196-65*scale}) scale(${scale})"/>`);
 }
-for(let i=0;i<8;i++){
-    const dot = document.createElement('i');
-    dot.style.top = 17 + (i%4)*22 + '%';
-    dots.append(dot);
-}
 let active=false, playing=false, began, frame;
 const settings = {};
-function draw(x=0,y=0){
-    const diameter = 8 + 3*settings.size;
-    const travel = Math.min(16,dots.clientWidth*.04);
-    const inset = diameter/2 + 3 + travel;
-    dots.style.setProperty('--diam',diameter+'px');
-    Array.from(dots.children).forEach((dot,i)=>dot.style.left=i<4?inset+'px':`calc(100% - ${inset}px)`);
-    dots.style.transform=`translate(${x*travel}px,${y*10}%)`;
+function draw(points=traces[1][0]){
+    dots.style.setProperty('--diam', (8 + 3*settings.size)+'px');
+    while(dots.childElementCount < points.length) dots.append(document.createElement('i'));
+    while(dots.childElementCount > points.length) dots.lastChild.remove();
+    points.forEach(([inset,height,scale],i)=>{
+        const style = dots.children[i].style;
+        style.left = inset>0 ? inset*64+'px' : `calc(100% - ${-inset*64}px)`;
+        style.top = height*100+'%';
+        style.transform = `translate(-50%,-50%) scale(${scale})`;
+    });
 }
 for(const key of ['response','size']){
     const group = $(key);
@@ -116,7 +124,7 @@ for(const key of ['response','size']){
 }
 function animate(now){
     const step=Math.floor(Math.max(0,now-began)/20)%600;
-    draw(...traces[settings.response][step]);
+    draw(traces[settings.response][step]);
     demo.textContent='Ⅱ  '+(step%150>=95?'Cruising':['Accelerating','Turning left','Braking','Turning right'][Math.floor(step/150)]);
     frame=requestAnimationFrame(animate);
 }
@@ -127,18 +135,28 @@ function play(on){
     if(on) animate(began);
     else { draw(); demo.textContent='▷  Preview motion'; }
 }
-function showRide(on){
+function showRide(on,hidden=false){
+    if(native){
+        const name=native.carName();
+        $('carLabel').textContent=name || 'Bluetooth · Off';
+        $('car').textContent=name?'Turn off':'Choose car';
+    }
+    $('status').textContent=hidden?'Dots hidden':on?(native?'Cues on':'Simulating'):'Cues off';
     if(active===on) return;
     active=on;
     $('status').classList.toggle('on',on);
-    $('status').textContent=on?(native?'Cues on':'Simulating'):'Cues off';
     start.classList.toggle('on',on);
     start.textContent=native?(on?'Stop ride':'Start ride'):(on?'Stop simulation':'Simulate ride');
     dots.classList.toggle('full',on && !native);
     dots.hidden=demo.hidden=!!native && on;
     play(on && !native);
 }
-if(!native) start.textContent='Simulate ride';
+if(native) $('car').onclick=()=>native.chooseCar();
+else {
+    start.textContent='Simulate ride';
+    $('car').hidden=true;
+    $('carLabel').textContent='Bluetooth · Android app only';
+}
 start.onclick=()=>native?native.toggle():showRide(!active);
 demo.onclick=()=>active?showRide(false):play(!playing);
 window.onresize=()=>{if(!playing)draw()};

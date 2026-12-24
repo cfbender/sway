@@ -1,6 +1,9 @@
 package app.sway.cues;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.bluetooth.*;
+import java.util.ArrayList;
 import android.content.*;
 import android.net.Uri;
 import android.os.*;
@@ -12,6 +15,7 @@ public class Main extends Activity {
     private WebView web;
     private SharedPreferences prefs;
     private boolean waiting;
+    private boolean choosing;
 
     public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -36,6 +40,18 @@ public class Main extends Activity {
     }
 
     public final class Controls {
+        @JavascriptInterface public String carName() { return prefs.getString("carName", ""); }
+        @JavascriptInterface public void chooseCar() {
+            runOnUiThread(() -> {
+                if (prefs.contains("car")) {
+                    if (Ride.active != null && Ride.active.car != null) stopService(new Intent(Main.this, Ride.class));
+                    prefs.edit().remove("car").remove("carName").remove("blocked").apply();
+                    return;
+                }
+                choosing = true;
+                prepare();
+            });
+        }
         @JavascriptInterface public int get(String key) { return prefs.getInt(key, 1); }
         @JavascriptInterface public void set(String key, int value) {
             prefs.edit().putInt(key, value).apply();
@@ -44,38 +60,68 @@ public class Main extends Activity {
         @JavascriptInterface public void toggle() {
             runOnUiThread(() -> {
                 if (Ride.active != null) stopService(new Intent(Main.this, Ride.class));
-                else if (!Settings.canDrawOverlays(Main.this)) {
-                    waiting = true;
-                    Toast.makeText(Main.this, "Select Sway, allow display over other apps, then return here.", Toast.LENGTH_LONG).show();
-                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
-                } else startRide();
+                else { choosing = false; prepare(); }
             });
         }
     }
 
-    private void startRide() {
-        if (Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("asked", false)) {
+    private void prepare() {
+        if (!Settings.canDrawOverlays(this)) {
+            waiting = true;
+            Toast.makeText(this, "Select Sway, allow display over other apps, then return here.", Toast.LENGTH_LONG).show();
+            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+        } else if (Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("asked", false)) {
             prefs.edit().putBoolean("asked", true).apply();
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1);
+        } else if (choosing) {
+            if (Car.permitted(this)) pickCar();
+            else requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT}, 2);
         } else startForegroundService(new Intent(this, Ride.class));
+    }
+
+    private void pickCar() {
+        BluetoothAdapter adapter = getSystemService(BluetoothManager.class).getAdapter();
+        if (adapter == null || !adapter.isEnabled() || adapter.getBondedDevices().isEmpty()) {
+            Toast.makeText(this, "Turn on Bluetooth and pair your car in Android settings first.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        ArrayList<BluetoothDevice> devices = new ArrayList<>(adapter.getBondedDevices());
+        String[] names = new String[devices.size()];
+        for (int i = 0; i < names.length; i++) {
+            BluetoothDevice device = devices.get(i);
+            names[i] = device.getName() == null ? device.getAddress() : device.getName();
+        }
+        new AlertDialog.Builder(this).setTitle("Choose your paired car")
+                .setItems(names, (dialog, index) -> prefs.edit().putString("car", devices.get(index).getAddress())
+                        .putString("carName", names[index]).apply())
+                .setNegativeButton("Cancel", null).show();
     }
 
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
-        if (code == 1 && Settings.canDrawOverlays(this)) startRide();
+        if (code == 1 && Settings.canDrawOverlays(this)) prepare();
+        if (code == 2) {
+            if (Car.permitted(this)) pickCar();
+            else Toast.makeText(this, "Allow Nearby devices in Sway settings to choose a car.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private final Runnable sync = new Runnable() {
         public void run() {
-            web.evaluateJavascript("window.showRide && showRide(" + (Ride.active != null) + ")", null);
+            web.evaluateJavascript("window.showRide && showRide(" + (Ride.active != null) + "," +
+                    (Ride.active != null && Ride.active.hidden) + ")", null);
             web.postDelayed(this, 500);
         }
     };
 
     protected void onResume() {
         super.onResume();
-        if (waiting && Settings.canDrawOverlays(this)) startRide();
+        if (waiting && Settings.canDrawOverlays(this)) prepare();
         waiting = false;
+        if (prefs.getBoolean("blocked", false)) {
+            prefs.edit().remove("blocked").apply();
+            Toast.makeText(this, "Android blocked automatic start. Start your ride manually.", Toast.LENGTH_LONG).show();
+        }
         web.post(sync);
     }
 

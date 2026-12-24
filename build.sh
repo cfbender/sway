@@ -3,8 +3,9 @@ set -eu
 tools=${BUILD_TOOLS:-${ANDROID_HOME:-}/build-tools/35.0.0}
 android=${ANDROID_JAR:-${ANDROID_HOME:-}/platforms/android-35/android.jar}
 mkdir -p build/{classes,test,dex}
-javac -d build/test src/Motion.java test/*.java
+javac -d build/test src/Motion.java src/Bubbles.java test/*.java
 java -ea -cp build/test app.sway.cues.MotionTest
+java -ea -cp build/test app.sway.cues.BubblesTest
 java -cp build/test app.sway.cues.Trace > assets/traces.js
 "$tools/aapt2" compile --dir res -o build/res.zip
 "$tools/aapt2" link --manifest AndroidManifest.xml -I "$android" -A assets -o build/base.apk build/res.zip
