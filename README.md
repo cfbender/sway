@@ -1,19 +1,45 @@
 # Sway
 
-Motion cues for forward-facing passengers on Android 8 or later. Start a ride, choose Sway under **Display over other apps**, allow it, and return. Never use while driving.
+The car turns right. The dots drift left. You keep reading.
 
-Allow notifications to hide, show or stop the dots from the notification shade. Sway uses two narrow edge windows. Some apps reject touches even when an overlay only covers part of the screen. Use **Hide dots** before interacting with those apps and **Show dots** afterward.
+![White dots drift along both edges through a right turn and a sweeping left turn in Sway’s simulated ride.](docs/turns.gif)
 
-For optional automatic rides, tap **Choose car**, grant Nearby devices access if asked, and choose a paired Bluetooth device. From the next connection, Sway starts when that device connects and stops on disconnect. Manual rides stay manual. This detects a connection, not movement or who is driving. Only enable it for cars where you ride as a passenger. Background restrictions may prevent automatic starts.
+Sway adds motion cues to the edges of whatever you're looking at on Android. Tap **Preview motion** to try those turns from your couch. Stick around for the acceleration and watch more dots join in. As things settle, dots that are almost touching merge. The others fade or ease back into line.
 
-Hold the phone in front of you, top edge up or pointing forward. The phone needs gravity and linear acceleration sensors. A gyroscope, when present, suppresses cues during fast rotations. Raising sensitivity reduces smoothing and lets smaller movements through without multiplying dot speed. Lower it if hand movements show up.
+## On your next ride
 
-Choose a dot color, size and opacity. During turns and speed changes the whole pattern moves. Stronger acceleration brings in more dots. Outgoing dots merge into nearby dots that remain visible, or fade if they're too far away. When motion settles, the rows ease back into place over 1.6 seconds. The preview uses synthetic motion, starting with a short right turn, a long left turn and acceleration.
+**Passengers only. Never use Sway while driving.** Face forward and hold your phone in front of you, with the top edge up or pointing forward.
 
-**Live contrast is optional.** After starting a ride, tap **Live contrast** and approve Android's full-screen sharing prompt. Sway samples brightness around each dot from reduced-resolution screen frames and switches between black and white. Frames are processed locally, never saved or transmitted. Protected surfaces may appear blank. Tap **Stop sharing**, hide the dots or end the ride to stop capture. Automatic rides never enable sharing. Sway needs no location or network access.
+1. Tap **Start ride**. In Android's **Display over other apps** settings, allow Sway, then head back.
+2. Allow notifications so you can hide the dots or stop the ride without leaving your app.
+3. Open something to read. If the dots follow every little tilt of your hand, slide **Motion sensitivity** toward **More filtering**. Missing gentle turns? Slide it the other way. That lets smaller movements through without speeding up the dots.
+
+If an app stops responding to taps, pull down the notification shade and tap **Hide dots**. Some apps block taps whenever another app draws over them, even just at the edges. Tap **Show dots** when you're done.
+
+## Dark mode at night, white pages by day
+
+Try **Snow** on a dark background or **Ink** on a light one. You can adjust the size and opacity, too.
+
+To switch between black and white as you scroll, tap **Live contrast** during a ride. Android will ask to share your full screen. Sway checks the brightness around each dot on your phone. It never saves or sends frames, and it needs no internet or location access. Protected content can appear blank to Sway.
+
+Tap **Stop sharing**, hide the dots or end the ride to stop capture. Automatic rides never start screen sharing.
+
+## Let the car start the ride
+
+Tap **Choose car**, allow **Nearby devices** if asked, and pick a paired Bluetooth device. Next time your phone connects, the dots appear. Disconnect and they go away. If you started the ride yourself, you stop it yourself.
+
+Pick a car you ride in as a passenger. Sway only knows whether Bluetooth is connected. It can't tell who's driving. Android's background restrictions can also prevent an automatic start.
 
 ## Build a test APK
 
-Install JDK 21, Android SDK platform 35 and build tools 35.0.0. Set `ANDROID_HOME` to the SDK directory and run `./build.sh` from this directory. It runs the synthetic motion tests, generates preview traces, builds `build/Sway.apk`, then verifies the signature. Keep `build/debug.jks` locally for compatible test updates. This debug key is unsuitable for distribution.
+You'll need Android 8 or newer and a phone with gravity and linear acceleration sensors. If the phone has a gyroscope, Sway also uses it to filter out quick rotations.
 
-After building, serve `assets/` with a static HTTP server to try the controls and simulated sensor inputs in a browser. Only the Android app runs the overlay service. Test touch pass-through, rotation, stopping from the notification, and a passenger ride on hardware before relying on it.
+Install JDK 21, Android SDK Platform 35 and Build Tools 35.0.0. Set `ANDROID_HOME` to your SDK directory, then run:
+
+```sh
+./build.sh
+```
+
+The script runs the tests, generates the preview motion, builds `build/Sway.apk` and verifies its signature. Keep `build/debug.jks` locally so you can install updates over your test build. Don't use that key for distribution.
+
+Want to try the preview in a browser? After building, run `python3 -m http.server --bind 127.0.0.1 --directory assets` and open the address it prints. **Simulate ride** uses synthetic motion. You'll need a real phone to check taps in other apps, rotation, notification controls and how the dots feel on a ride.
