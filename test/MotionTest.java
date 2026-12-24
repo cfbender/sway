@@ -2,6 +2,14 @@ package app.sway.cues;
 
 public class MotionTest {
     public static void main(String[] args) {
+        double last = 0;
+        for (int percent = 0; percent <= 100; percent++) {
+            Motion m = new Motion();
+            m.sensitivity = percent / 50.;
+            for (int i = 0; i < 25; i++) m.sample(.02, -1, 0, 0, 0, 9.81, 0, 0);
+            assert m.x > last && m.x < 1;
+            last = m.x;
+        }
         for (int hz : new int[]{25, 50, 100}) {
             Motion m = new Motion();
             double dt = 1.0 / hz;

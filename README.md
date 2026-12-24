@@ -6,7 +6,11 @@ Allow notifications to hide, show or stop the dots from the notification shade. 
 
 For optional automatic rides, tap **Choose car**, grant Nearby devices access if asked, and choose a paired Bluetooth device. From the next connection, Sway starts when that device connects and stops on disconnect. Manual rides stay manual. This detects a connection, not movement or who is driving. Only enable it for cars where you ride as a passenger. Background restrictions may prevent automatic starts.
 
-Hold the phone in front of you, top edge up or pointing forward. The phone needs gravity and linear acceleration sensors. A gyroscope, when present, suppresses cues during fast rotations. Gentle reduces sensitivity at the cost of more delay. Slow hand movements can still look like vehicle motion. No location, screen capture, or network access is used.
+Hold the phone in front of you, top edge up or pointing forward. The phone needs gravity and linear acceleration sensors. A gyroscope, when present, suppresses cues during fast rotations. Slow hand movements can still look like vehicle motion. The sensitivity slider preserves the previous Gentle, Balanced and Strong settings at 0%, 50% and 100%. Lower settings add smoothing and delay.
+
+Choose a dot color, size and opacity. During turns and speed changes the whole pattern moves, fading at the edges. The preview uses synthetic motion, starting with a short right turn, a long left turn and acceleration.
+
+**Live contrast is optional.** After starting a ride, tap **Live contrast** and approve Android's full-screen sharing prompt. Sway samples brightness around each dot from reduced-resolution screen frames and switches between black and white. Frames are processed locally, never saved or transmitted. Protected surfaces may appear blank. Tap **Stop sharing**, hide the dots or end the ride to stop capture. Automatic rides never enable sharing. Sway needs no location or network access.
 
 ## Build a test APK
 

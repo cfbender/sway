@@ -3,6 +3,8 @@ package app.sway.cues;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.bluetooth.*;
+import android.media.projection.MediaProjectionConfig;
+import android.media.projection.MediaProjectionManager;
 import java.util.ArrayList;
 import android.content.*;
 import android.net.Uri;
@@ -52,7 +54,22 @@ public class Main extends Activity {
                 prepare();
             });
         }
-        @JavascriptInterface public int get(String key) { return prefs.getInt(key, 1); }
+        @JavascriptInterface public int get(String key, int fallback) { return prefs.getInt(key, fallback); }
+        @JavascriptInterface public void contrast() {
+            runOnUiThread(() -> {
+                Ride ride = Ride.active;
+                if (ride == null || ride.hidden) return;
+                if (ride.contrast != null) {
+                    ride.stopContrast();
+                    return;
+                }
+                MediaProjectionManager manager = getSystemService(MediaProjectionManager.class);
+                Intent prompt = Build.VERSION.SDK_INT >= 34
+                        ? manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+                        : manager.createScreenCaptureIntent();
+                startActivityForResult(prompt, 3);
+            });
+        }
         @JavascriptInterface public void set(String key, int value) {
             prefs.edit().putInt(key, value).apply();
             runOnUiThread(() -> { if (Ride.active != null) Ride.active.update(); });
@@ -63,6 +80,12 @@ public class Main extends Activity {
                 else { choosing = false; prepare(); }
             });
         }
+    }
+
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code == 3 && result == RESULT_OK && data != null && Ride.active != null && !Ride.active.hidden)
+            Ride.active.startContrast(data);
     }
 
     private void prepare() {
@@ -109,7 +132,7 @@ public class Main extends Activity {
     private final Runnable sync = new Runnable() {
         public void run() {
             web.evaluateJavascript("window.showRide && showRide(" + (Ride.active != null) + "," +
-                    (Ride.active != null && Ride.active.hidden) + ")", null);
+                    (Ride.active != null && Ride.active.hidden) + "," + (Ride.active != null && Ride.active.contrast != null) + ")", null);
             web.postDelayed(this, 500);
         }
     };

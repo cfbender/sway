@@ -3,7 +3,7 @@ package app.sway.cues;
 final class Motion {
     double x, y;
     private double lateral, forward, hold;
-    int sensitivity = 1;
+    double sensitivity = 1;
 
     void reset() {
         x = y = lateral = forward = hold = 0;

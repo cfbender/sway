@@ -3,7 +3,8 @@ set -eu
 tools=${BUILD_TOOLS:-${ANDROID_HOME:-}/build-tools/35.0.0}
 android=${ANDROID_JAR:-${ANDROID_HOME:-}/platforms/android-35/android.jar}
 mkdir -p build/{classes,test,dex}
-javac -d build/test src/Motion.java src/Bubbles.java test/*.java
+javac -d build/test src/Motion.java src/Bubbles.java src/Contrast.java test/*.java
+java -ea -cp build/test app.sway.cues.ContrastTest
 java -ea -cp build/test app.sway.cues.MotionTest
 java -ea -cp build/test app.sway.cues.BubblesTest
 java -cp build/test app.sway.cues.Trace > assets/traces.js

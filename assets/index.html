@@ -18,7 +18,22 @@ figure{position:relative;overflow:hidden;border-radius:26px;margin:0;height:clam
 figure svg{width:100%;height:100%;display:block}
 #dots{position:absolute;inset:0;pointer-events:none;opacity:.82}
 #dots.full{position:fixed;z-index:2}
-i{position:absolute;background:#111719;box-shadow:0 0 0 1px #fffd;border-radius:100%;width:var(--diam);height:var(--diam);transform:translate(-50%,-50%)}
+i{position:absolute;background:var(--fill);box-shadow:0 0 0 1px var(--ring);border-radius:100%;width:var(--diam);height:var(--diam)}
+#dots.invert{mix-blend-mode:difference;--fill:white!important;--ring:transparent!important}
+label,.caption,#colorTitle{display:flex;align-items:center;justify-content:space-between}
+label,#colorTitle{font-weight:600;margin-top:22px}
+output,#colorName{color:var(--mint);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:42px;margin:0;background:transparent;cursor:pointer;accent-color:var(--mint)}
+input::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(to right,var(--mint) var(--progress),#344741 var(--progress))}
+input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;background:var(--mint);border-radius:50%;box-shadow:0 0 0 3px #101917}
+.caption{font-size:12px;color:var(--muted);margin-top:-4px}
+#color{display:flex;justify-content:space-between;margin-top:7px}
+#color button{background:none;min-width:0;padding:0}
+#color button:before{content:'';width:27px;height:27px;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px #ffffff55}
+#color button[aria-pressed=true]:before{box-shadow:0 0 0 3px #101917,0 0 0 5px var(--mint)}
+#contrast{width:100%;padding:0 16px;justify-content:space-between;margin-top:12px;color:var(--mint)}
+#contrast:disabled{color:var(--muted);cursor:default}
+#contrast span{font-size:13px}
 button{cursor:pointer;color:inherit;background:none;border:0;justify-content:center;font:550 14px system-ui;border-radius:14px;min-height:44px;flex:1;padding:0 6px}
 button:active{opacity:.72}
 #start{width:100%;background:var(--mint);color:#102b21;min-height:56px;margin-top:16px;border-radius:40px;font-size:17px}
@@ -72,11 +87,17 @@ footer svg{flex:none}
 <button id="demo">▷ &nbsp; Preview motion</button>
 </figure>
 <button id="start">Start ride</button>
-<h2 id="sensitivity">Motion sensitivity</h2>
-<div class="row" role="group" aria-labelledby="sensitivity" id="response"><button>Gentle</button><button>Balanced</button><button>Strong</button></div>
-<p id="hint"></p>
+<label for="sensitivity">Motion sensitivity <output id="sensitivityValue" for="sensitivity"></output></label>
+<input id="sensitivity" type="range" min="0" max="100" step="1">
+<div class="caption"><span>Gentle</span><span>Balanced</span><span>Strong</span></div>
+<div id="colorTitle">Dot color <span id="colorName"></span></div>
+<div id="color" role="group" aria-label="Dot color"></div>
 <h2 id="diameter">Dot size</h2>
 <div class="row size" role="group" aria-labelledby="diameter" id="size"><button>Small</button><button>Medium</button><button>Large</button></div>
+<label for="opacity">Dot opacity <output id="opacityValue" for="opacity"></output></label>
+<input id="opacity" type="range" min="20" max="100" step="1">
+<button class="row" id="contrast" aria-describedby="contrastHelp">Live contrast <span id="contrastState">Start a ride first</span></button>
+<p id="contrastHelp">Switch dots between black and white using Android screen sharing for this ride. Frames stay on your phone and are never saved.</p>
 <div class="row" id="carRow">
 <svg width="20" height="24" viewBox="0 0 20 24" stroke="var(--mint)" stroke-width="1.8" stroke-linejoin="round" fill="none"><path d="M4 6l12 11-6 5V2l6 5L4 18"/></svg>
 <span>Automatic rides<small id="carLabel">Bluetooth · Off</small></span>
@@ -96,47 +117,91 @@ for(let i=0;i<88;i++){
     $('trees').insertAdjacentHTML('beforeend',`<use href="#fir" transform="translate(${x} ${196-65*scale}) scale(${scale})"/>`);
 }
 let active=false, playing=false, began, frame;
-const settings = {};
-function draw(points=traces[1][0]){
-    dots.style.setProperty('--diam', (8 + 3*settings.size)+'px');
-    while(dots.childElementCount < points.length) dots.append(document.createElement('i'));
-    while(dots.childElementCount > points.length) dots.lastChild.remove();
-    points.forEach(([inset,height,scale],i)=>{
-        const style = dots.children[i].style;
-        style.left = inset>0 ? inset*64+'px' : `calc(100% - ${-inset*64}px)`;
-        style.top = height*100+'%';
-        style.transform = `translate(-50%,-50%) scale(${scale})`;
-    });
+const read=(key,fallback)=>native?native.get(key,fallback):Number(localStorage.getItem(key) || fallback);
+const palette={Ink:0x111719,Snow:0xffffff,Mint:0xacf0ce,Sky:0x82ccff,Lilac:0xc5acff,Rose:0xff91ac,Amber:0xffce76};
+const hex=value=>'#'+value.toString(16).padStart(6,'0');
+for(const [name,value] of Object.entries(palette)){
+    const b=document.createElement('button');
+    b.setAttribute('aria-label',name);
+    b.style.setProperty('--swatch',hex(value));
+    b.onclick=()=>change('color',value);
+    $('color').append(b);
 }
-for(const key of ['response','size']){
-    const group = $(key);
-    function select(index){
-        settings[key]=index;
-        Array.from(group.children).forEach((button,i)=>button.setAttribute('aria-pressed',i===index));
-        $('hint').textContent=['Filters more hand movement and softens turns.','Smooths out small hand movements.','Reacts faster, even to subtle motion.'][settings.response];
-        if(!playing && key==='size') draw();
+const settings={sensitivity:read('sensitivity',50*read('response',1)),opacity:read('opacity',100),
+    color:read('color',palette.Ink),size:read('size',1)};
+function change(key,value){
+    settings[key]=value;
+    if(native) native.set(key,value); else localStorage.setItem(key,value);
+    renderSettings();
+}
+function renderSettings(){
+    for(const key of ['sensitivity','opacity']){
+        const input=$(key);
+        input.value=settings[key];
+        input.style.setProperty('--progress',100*(input.value-input.min)/(input.max-input.min)+'%');
+        $(key+'Value').textContent=input.value+'%';
     }
-    select(native ? native.get(key) : Number(localStorage.getItem(key) || 1));
-    Array.from(group.children).forEach((button,i)=>button.onclick=()=>{
-        select(i);
-        if(native) native.set(key,i); else localStorage.setItem(key,i);
+    Array.from($('size').children).forEach((b,i)=>b.setAttribute('aria-pressed',settings.size===i));
+    Array.from($('color').children).forEach(b=>{
+        const name=b.getAttribute('aria-label'), selected=palette[name]===settings.color;
+        b.setAttribute('aria-pressed',selected);
+        if(selected) $('colorName').textContent=name;
+    });
+    dots.style.setProperty('--fill',hex(settings.color));
+    dots.style.setProperty('--ring',settings.color===palette.Ink?'#fffd':'#000c');
+    dots.style.setProperty('--diam',(8 + 3*settings.size)+'px');
+    dots.style.opacity=.79*settings.opacity/100;
+}
+for(const key of ['sensitivity','opacity']) $(key).oninput=e=>change(key,Number(e.target.value));
+Array.from($('size').children).forEach((b,i)=>b.onclick=()=>change('size',i));
+renderSettings();
+let x=0,y=0,strength=0,last=0;
+const particles=seeds.map(()=>dots.appendChild(document.createElement('i')));
+function draw(){
+    seeds.forEach(([side,u,v,size,base],i)=>{
+        const dx=u+side*x, dy=v+y;
+        const inset=dx-Math.floor(dx), height=(dy-Math.floor(dy))*1.11;
+        const edge=Math.max(0,Math.min(1,Math.min(inset,1-inset)/.24,Math.min(height,1-height)/.08));
+        const style=particles[i].style;
+        style.opacity=(base || strength)*edge*edge*(3-2*edge);
+        style.left=side>0?inset*64+'px':`calc(100% - ${inset*64}px)`;
+        style.top=height*100+'%';
+        style.transform=`translate(-50%,-50%) scale(${size*edge})`;
     });
 }
+draw();
 function animate(now){
     const step=Math.floor(Math.max(0,now-began)/20)%600;
-    draw(traces[settings.response][step]);
-    demo.textContent='Ⅱ  '+(step%150>=95?'Cruising':['Accelerating','Turning left','Braking','Turning right'][Math.floor(step/150)]);
+    const trace=traces[settings.sensitivity], dt=Math.max(0,Math.min(.05,(now-last)/1000));
+    last=now;
+    const vx=trace[2*step]/10000, vy=trace[2*step+1]/10000;
+    const speed=Math.min(1,Math.hypot(vx,vy));
+    if(speed>.015){
+        x+=dt*vx*1.08; y+=dt*vy*.27;
+        strength+=(Math.sqrt(speed)-strength)*(1-Math.exp(-dt*9));
+    }else{
+        const settle=1-Math.exp(-dt*6);
+        x+=(Math.round(x)-x)*settle; y+=(Math.round(y)-y)*settle;
+        strength*=1-settle;
+        if(strength<.001) x=y=strength=0;
+    }
+    draw();
+    demo.textContent='Ⅱ  '+(speed<.04?'Cruising':Math.abs(vx)>Math.abs(vy)?(vx>0?'Turning left':'Turning right'):(vy>0?'Accelerating':'Braking'));
     frame=requestAnimationFrame(animate);
 }
 function play(on){
     cancelAnimationFrame(frame);
     playing=on;
-    began=performance.now();
+    began=last=performance.now();
+    x=y=strength=0;
     if(on) animate(began);
     else { draw(); demo.textContent='▷  Preview motion'; }
 }
-function showRide(on,hidden=false){
+function showRide(on,hidden=false,live=false){
     if(native){
+        $('contrast').disabled=!on || hidden;
+        $('contrastState').textContent=live?'Stop sharing':hidden?'Show dots first':on?'Enable':'Start a ride first';
+        $('colorName').textContent=live?'Live contrast':Object.keys(palette).find(k=>palette[k]===settings.color);
         const name=native.carName();
         $('carLabel').textContent=name || 'Bluetooth · Off';
         $('car').textContent=name?'Turn off':'Choose car';
@@ -151,8 +216,18 @@ function showRide(on,hidden=false){
     dots.hidden=demo.hidden=!!native && on;
     play(on && !native);
 }
-if(native) $('car').onclick=()=>native.chooseCar();
+if(native){
+    $('car').onclick=()=>native.chooseCar();
+    $('contrast').onclick=()=>native.contrast();
+    showRide(false);
+}
 else {
+    $('contrastState').textContent='Try preview';
+    $('contrastHelp').textContent='Preview inversion here. On Android, live contrast requires screen sharing for each ride.';
+    $('contrast').onclick=()=>{
+        const live=dots.classList.toggle('invert');
+        $('contrastState').textContent=live?'End preview':'Try preview';
+    };
     start.textContent='Simulate ride';
     $('car').hidden=true;
     $('carLabel').textContent='Bluetooth · Android app only';
