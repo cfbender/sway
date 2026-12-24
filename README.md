@@ -6,11 +6,9 @@ Allow notifications to hide, show or stop the dots from the notification shade. 
 
 For optional automatic rides, tap **Choose car**, grant Nearby devices access if asked, and choose a paired Bluetooth device. From the next connection, Sway starts when that device connects and stops on disconnect. Manual rides stay manual. This detects a connection, not movement or who is driving. Only enable it for cars where you ride as a passenger. Background restrictions may prevent automatic starts.
 
-Hold the phone in front of you, top edge up or pointing forward. The phone needs gravity and linear acceleration sensors. A gyroscope, when present, suppresses cues during fast rotations. Slow hand movements can still look like vehicle motion. The sensitivity slider preserves the previous Gentle, Balanced and Strong settings at 0%, 50% and 100%. Lower settings add smoothing and delay.
+Hold the phone in front of you, top edge up or pointing forward. The phone needs gravity and linear acceleration sensors. A gyroscope, when present, suppresses cues during fast rotations. Raising sensitivity reduces smoothing and lets smaller movements through without multiplying dot speed. Lower it if hand movements show up.
 
-Above 100%, Boost picks up smaller changes in motion and moves the dots faster. At 200%, the speed limit doubles while smoothing stays at the Strong setting. Start at 150% and adjust down if hand movements show up.
-
-Choose a dot color, size and opacity. During turns and speed changes the whole pattern moves, fading at the edges. The preview uses synthetic motion, starting with a short right turn, a long left turn and acceleration.
+Choose a dot color, size and opacity. During turns and speed changes the whole pattern moves, fading at the edges. Stronger acceleration brings in more dots. When motion settles, the extras fade and the rows ease back into place over 1.6 seconds. The preview uses synthetic motion, starting with a short right turn, a long left turn and acceleration.
 
 **Live contrast is optional.** After starting a ride, tap **Live contrast** and approve Android's full-screen sharing prompt. Sway samples brightness around each dot from reduced-resolution screen frames and switches between black and white. Frames are processed locally, never saved or transmitted. Protected surfaces may appear blank. Tap **Stop sharing**, hide the dots or end the ride to stop capture. Automatic rides never enable sharing. Sway needs no location or network access.
 

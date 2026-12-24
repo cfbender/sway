@@ -231,7 +231,7 @@ public class Ride extends Service implements SensorEventListener {
                 paint.setAlpha((int) (opacity * alpha));
                 canvas.drawCircle(x, y, radius * (float) scale, paint);
             });
-            if (flow.strength > 0) postInvalidateOnAnimation();
+            if (flow.moving()) postInvalidateOnAnimation();
         }
     }
 }

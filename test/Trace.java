@@ -7,15 +7,15 @@ public class Trace {
     public static void main(String[] args) {
         System.out.print("const seeds=[");
         for (int side : new int[]{1,-1}) {
-            Bubbles.seeds(side == 1, (u, v, size, base) ->
-                    System.out.printf(Locale.ROOT, "[%d,%.5f,%.5f,%.2f,%.0f],", side, u, v, size, base));
+            Bubbles.seeds(side == 1, (u, v, size, rank) ->
+                    System.out.printf(Locale.ROOT, "[%d,%.8f,%.8f,%.2f,%.0f],", side, u, v, size, rank));
         }
         System.out.print("],traces=[");
         for (int sensitivity = 0; sensitivity <= 200; sensitivity++) {
             Motion m = new Motion();
             m.sensitivity = sensitivity / 50.;
             System.out.print("[");
-            for (int k = 0; k < 600; k++) {
+            for (int k = 0; k < 675; k++) {
                 double turn = pulse(k, 15, 110, 1.65) - pulse(k, 120, 335, 2.3);
                 double forward = pulse(k, 310, 440, 2) - pulse(k, 465, 540, 1.7);
                 m.sample(.02, turn, 0, -forward, 0, 9.81, 0, 0);

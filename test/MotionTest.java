@@ -6,17 +6,17 @@ public class MotionTest {
         for (int percent = 0; percent <= 200; percent++) {
             Motion m = new Motion();
             m.sensitivity = percent / 50.;
-            for (int i = 0; i < 25; i++) m.sample(.02, -1, 0, 0, 0, 9.81, 0, 0);
-            assert m.x > last && m.x < (percent <= 100 ? 1 : 2);
+            for (int i = 0; i < 12; i++) m.sample(.02, -1, 0, 0, 0, 9.81, 0, 0);
+            assert m.x > last && m.x < 1;
             last = m.x;
+            for (int i = 0; i < 200; i++) m.sample(.02, -1, 0, -2, 0, 9.81, 0, 0);
+            assert Math.abs(m.x - Math.tanh(.75)) < 1e-5;
+            assert Math.abs(m.y - Math.tanh(1.5)) < 1e-5;
         }
-        Motion boosted = new Motion();
-        boosted.sensitivity = 4;
-        for (int i = 0; i < 75; i++) boosted.sample(.02, .14, 0, -2, 0, 9.81, 0, 0);
-        assert boosted.x < -.07 && boosted.y > 1.8;
-        boosted.reset();
-        for (int i = 0; i < 75; i++) boosted.sample(.02, .08, 0, -.08, 0, 9.81, 0, 0);
-        assert boosted.x == 0 && boosted.y == 0;
+        Motion sensitive = new Motion();
+        sensitive.sensitivity = 4;
+        for (int i = 0; i < 75; i++) sensitive.sample(.02, .14, 0, -.03, 0, 9.81, 0, 0);
+        assert sensitive.x < -.07 && sensitive.y == 0;
         for (int hz : new int[]{25, 50, 100}) {
             Motion m = new Motion();
             double dt = 1.0 / hz;

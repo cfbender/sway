@@ -16,6 +16,23 @@ public class BubblesTest {
 
     public static void main(String[] args) {
         for (boolean left : new boolean[]{true, false}) {
+            long previous = 5;
+            for (double acceleration : new double[]{.2, .5, .95}) {
+                Bubbles field = new Bubbles();
+                // Compare the same position in the cycle to isolate the number of dots.
+                for (int i = 0; i < 240; i++) field.advance(1 / (.27 * acceleration * 240), 0, acceleration);
+                long count = frame(field, left).stream().filter(dot -> dot[2] > .1).count();
+                assert count > previous;
+                previous = count;
+            }
+            Bubbles easing = new Bubbles();
+            for (int i = 0; i < 30; i++) easing.advance(1./60, .5, 0);
+            double end = frame(easing, left).get(0)[0];
+            easing.advance(1./60, 0, 0);
+            assert Math.abs(frame(easing, left).get(0)[0] - end) < .001;
+            for (int i = 1; i < 48; i++) easing.advance(1./60, 0, 0);
+            assert Math.abs(frame(easing, left).get(0)[0] - (end - .135)) < .001;
+            assert easing.moving();
             for (double[] input : new double[][]{{.7,0},{-.8,0},{0,.9},{0,-.6},{.7,-.4}}) {
                 Bubbles field = new Bubbles();
                 var rest = frame(field, left);

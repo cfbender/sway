@@ -89,7 +89,7 @@ footer svg{flex:none}
 <button id="start">Start ride</button>
 <label for="sensitivity">Motion sensitivity <output id="sensitivityValue" for="sensitivity"></output></label>
 <input id="sensitivity" type="range" min="0" max="200" step="1">
-<div class="caption"><span>Gentle</span><span>Strong</span><span>Boost</span></div>
+<div class="caption"><span>More filtering</span><span>Less filtering</span></div>
 <div id="colorTitle">Dot color <span id="colorName"></span></div>
 <div id="color" role="group" aria-label="Dot color"></div>
 <h2 id="diameter">Dot size</h2>
@@ -156,14 +156,20 @@ for(const key of ['sensitivity','opacity']) $(key).oninput=e=>change(key,Number(
 Array.from($('size').children).forEach((b,i)=>b.onclick=()=>change('size',i));
 renderSettings();
 let x=0,y=0,strength=0,last=0;
+let returning=null;
+function smooth(value){
+    const t=Math.max(0,Math.min(1,value));
+    return t*t*(3-2*t);
+}
 const particles=seeds.map(()=>dots.appendChild(document.createElement('i')));
 function draw(){
-    seeds.forEach(([side,u,v,size,base],i)=>{
+    seeds.forEach(([side,u,v,size,rank],i)=>{
         const dx=u+side*x, dy=v+y;
         const inset=dx-Math.floor(dx), height=(dy-Math.floor(dy))*1.11;
         const edge=Math.max(0,Math.min(1,Math.min(inset,1-inset)/.24,Math.min(height,1-height)/.08));
         const style=particles[i].style;
-        style.opacity=(base || strength)*edge*edge*(3-2*edge);
+        const alpha=rank===0?1:smooth((strength*14-rank+1)/3);
+        style.opacity=alpha*smooth(edge);
         style.left=side>0?inset*64+'px':`calc(100% - ${inset*64}px)`;
         style.top=height*100+'%';
         style.transform=`translate(-50%,-50%) scale(${size*edge})`;
@@ -171,19 +177,24 @@ function draw(){
 }
 draw();
 function animate(now){
-    const step=Math.floor(Math.max(0,now-began)/20)%600;
     const trace=traces[settings.sensitivity], dt=Math.max(0,Math.min(.05,(now-last)/1000));
+    const step=Math.floor(Math.max(0,now-began)/20)%(trace.length/2);
     last=now;
     const vx=trace[2*step]/10000, vy=trace[2*step+1]/10000;
     const speed=Math.min(1,Math.hypot(vx,vy));
     if(speed>.015){
+        returning=null;
         x+=dt*vx*1.08; y+=dt*vy*.27;
-        strength+=(Math.sqrt(speed)-strength)*(1-Math.exp(-dt*9));
-    }else{
-        const settle=1-Math.exp(-dt*6);
-        x+=(Math.round(x)-x)*settle; y+=(Math.round(y)-y)*settle;
-        strength*=1-settle;
-        if(strength<.001) x=y=strength=0;
+        const target=.18+.82*speed;
+        strength+=(target-strength)*(1-Math.exp(-dt*(target>strength?7:2.5)));
+    }else if(strength>0){
+        if(!returning) returning={x,y,strength,elapsed:0};
+        returning.elapsed+=dt;
+        const t=smooth(returning.elapsed/1.6);
+        x=returning.x+(Math.round(returning.x)-returning.x)*t;
+        y=returning.y+(Math.round(returning.y*6)/6-returning.y)*t;
+        strength=returning.strength*(1-t);
+        if(t===1) x=y=strength=0;
     }
     draw();
     demo.textContent='Ⅱ  '+(speed<.04?'Cruising':Math.abs(vx)>Math.abs(vy)?(vx>0?'Turning left':'Turning right'):(vy>0?'Accelerating':'Braking'));
@@ -193,6 +204,7 @@ function play(on){
     cancelAnimationFrame(frame);
     playing=on;
     began=last=performance.now();
+    returning=null;
     x=y=strength=0;
     if(on) animate(began);
     else { draw(); demo.textContent='▷  Preview motion'; }
