@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'">
+<title>Sway · Motion cues</title>
+<style>
+*{box-sizing:border-box}
+body{background:#101917;color:#f5f7ee;margin:0;font:16px system-ui,sans-serif;--mint:#acf0ce;--muted:#a5b7af}
+main{margin:auto;max-width:490px;padding:clamp(20px,4vh,44px) 22px}
+header,.row,button,footer{display:flex;align-items:center;gap:10px}
+header{font-size:29px;font-weight:650;letter-spacing:-1.4px;margin-bottom:22px}
+header svg{color:var(--mint)}
+#status{margin-left:auto;letter-spacing:0;color:var(--muted);font:500 14px system-ui}
+#status:before{content:'';display:inline-block;width:8px;height:8px;background:currentColor;border-radius:50%;margin-right:7px}
+#status.on{color:var(--mint)}
+figure{position:relative;overflow:hidden;border-radius:26px;margin:0;height:clamp(192px,30vh,290px)}
+figure svg{width:100%;height:100%;display:block}
+#dots{position:absolute;inset:0;pointer-events:none;opacity:.82}
+#dots.full{position:fixed;z-index:2}
+i{position:absolute;background:#111719;box-shadow:0 0 0 1px #fffd;border-radius:100%;width:var(--diam);height:var(--diam);transform:translate(-50%,-50%)}
+button{cursor:pointer;color:inherit;background:none;border:0;justify-content:center;font:550 14px system-ui;border-radius:14px;min-height:44px;flex:1;padding:0 6px}
+button:active{opacity:.72}
+#start{width:100%;background:var(--mint);color:#102b21;min-height:56px;margin-top:16px;border-radius:40px;font-size:17px}
+#start:before{content:'';border-left:12px solid;border-block:8px solid transparent}
+#start.on:before{border:0;width:14px;height:14px;border-radius:3px;background:currentColor}
+#demo{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#11221edb;border:1px solid #ffffff45;border-radius:32px;white-space:nowrap;font-size:13px;padding:0 16px;min-height:40px}
+[hidden]{display:none}
+h2{font-size:16px;margin:26px 0 11px;font-weight:600}
+.row{border-radius:17px;gap:0;background:#1c2926;padding:4px;color:#bbcac4}
+[aria-pressed=true]{background:#355448;color:var(--mint)}
+p,footer{color:var(--muted);font-size:13px;line-height:1.55;margin:10px 0 0}
+footer{border-top:1px solid #ffffff1f;margin-top:26px;padding-top:18px;gap:12px}
+footer svg{flex:none}
+.size button:before{content:'';border-radius:50%;width:8px;height:8px;background:currentColor}
+.size button:nth-child(2):before{width:11px;height:11px}
+.size button:last-child:before{width:14px;height:14px}
+@media(max-width:365px){main{padding-inline:14px}button{font-size:13px;gap:6px}}
+</style>
+<main>
+<header><svg width="36" height="32" viewBox="0 0 36 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M3 15Q10 1 18 13T33 11M5 24Q11 13 18 22T31 21"/></svg>Sway<span id="status">Cues off</span></header>
+<figure>
+<svg viewBox="0 0 420 280" preserveAspectRatio="xMidYMid slice" aria-label="A winding road through the mountains at sunset" role="img">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#799ab1"/><stop offset=".32" stop-color="#ffc294"/><stop offset=".53" stop-color="#ffe0a3"/></linearGradient>
+ <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#306960"/><stop offset="1" stop-color="#102c29"/></linearGradient>
+ <path id="fir" d="M0 0l-5 20 2-1-6 14 4-2-8 17 5-2-9 16h34L8 46l5 2-8-17 4 2-6-14 2 1Z"/>
+ <filter id="noise"><feTurbulence baseFrequency=".7" numOctaves="3"/></filter>
+</defs>
+<path fill="url(#sky)" d="M0 0H420V280H0Z"/>
+<circle cx="258" cy="102" r="36" fill="#fff1bf"/>
+<path fill="#ffdfba" d="M33 77l74-5 12 2 63 3zM281 60l47-4 48 4zM163 96l59-3 25 3z"/>
+<path fill="#cc8972" d="M0 97l66-11 42 20 38-11 59 25 24-5 33 8 68-33 25 4 65-27v100H0Z"/>
+<path fill="#886f72" d="M0 66l32 8 44 25 44 5 62 28 38-5 55 12 51-28 40-8 54-15v85H0Z"/>
+<path fill="#496369" d="M0 91l45 15 54 8 62 26 46 4 55 16 65-38 44-8 49-31v112H0Z"/>
+<path fill="#fdd397" d="M87 149h250v53H87z"/>
+<path fill="#285451" d="M420 107q-62 17-85 36l-84 18 62 2-98 19h205z"/>
+<path fill="url(#hill)" d="M0 110q76 10 120 37l105 12-75 7q50 14 120 4l150-35v145H0Z"/>
+<path fill="#142f30" d="M0 149l136 43 84 20 200-50v118H0Z"/>
+<g id="trees" fill="#102d2b"></g>
+<path fill="#eeb483" d="M211 165C371 189 63 179 105 216Q122 236 256 280H407C132 210 30 209 240 186Q321 175 211 165"/>
+<path fill="#525657" d="M214 166C356 188 72 180 111 216Q137 236 272 280H386C121 210 45 206 240 185Q310 176 214 166"/>
+<path fill="none" stroke="#ffe0a4" stroke-width="1.5" stroke-dasharray="18 13" d="M329 280Q126 224 126 215C105 196 211 190 244 184"/>
+<path fill="#091f20" d="M0 217l80 20 155 43H0ZM420 208l-160 23 160 39Z"/>
+<path filter="url(#noise)" opacity=".1" d="M0 0H420V280H0Z"/>
+</svg>
+<div id="dots" aria-hidden="true"></div>
+<button id="demo">▷ &nbsp; Preview motion</button>
+</figure>
+<button id="start">Start ride</button>
+<h2 id="sensitivity">Motion sensitivity</h2>
+<div class="row" role="group" aria-labelledby="sensitivity" id="response"><button>Gentle</button><button>Balanced</button><button>Strong</button></div>
+<p id="hint"></p>
+<h2 id="diameter">Dot size</h2>
+<div class="row size" role="group" aria-labelledby="diameter" id="size"><button>Small</button><button>Medium</button><button>Large</button></div>
+<footer><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v2"/></svg><span>For passengers only. Face forward and hold your phone in front of you.</span></footer>
+</main>
+<script src="traces.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const native = window.RideControls;
+const dots = $('dots'), demo = $('demo'), start = $('start');
+for(let i=0;i<88;i++){
+    const x = i<44 ? i*3 : 420-(i-44)*3;
+    const scale = (Math.abs(x-210)-70)/95 * (.45+Math.sin(i*32)**2);
+    $('trees').insertAdjacentHTML('beforeend',`<use href="#fir" transform="translate(${x} ${196-65*scale}) scale(${scale})"/>`);
+}
+for(let i=0;i<8;i++){
+    const dot = document.createElement('i');
+    dot.style.top = 17 + (i%4)*22 + '%';
+    dots.append(dot);
+}
+let active=false, playing=false, began, frame;
+const settings = {};
+function draw(x=0,y=0){
+    const diameter = 8 + 3*settings.size;
+    const travel = Math.min(16,dots.clientWidth*.04);
+    const inset = diameter/2 + 3 + travel;
+    dots.style.setProperty('--diam',diameter+'px');
+    Array.from(dots.children).forEach((dot,i)=>dot.style.left=i<4?inset+'px':`calc(100% - ${inset}px)`);
+    dots.style.transform=`translate(${x*travel}px,${y*10}%)`;
+}
+for(const key of ['response','size']){
+    const group = $(key);
+    function select(index){
+        settings[key]=index;
+        Array.from(group.children).forEach((button,i)=>button.setAttribute('aria-pressed',i===index));
+        $('hint').textContent=['Filters more hand movement and softens turns.','Smooths out small hand movements.','Reacts faster, even to subtle motion.'][settings.response];
+        if(!playing && key==='size') draw();
+    }
+    select(native ? native.get(key) : Number(localStorage.getItem(key) || 1));
+    Array.from(group.children).forEach((button,i)=>button.onclick=()=>{
+        select(i);
+        if(native) native.set(key,i); else localStorage.setItem(key,i);
+    });
+}
+function animate(now){
+    const step=Math.floor(Math.max(0,now-began)/20)%600;
+    draw(...traces[settings.response][step]);
+    demo.textContent='Ⅱ  '+(step%150>=95?'Cruising':['Accelerating','Turning left','Braking','Turning right'][Math.floor(step/150)]);
+    frame=requestAnimationFrame(animate);
+}
+function play(on){
+    cancelAnimationFrame(frame);
+    playing=on;
+    began=performance.now();
+    if(on) animate(began);
+    else { draw(); demo.textContent='▷  Preview motion'; }
+}
+function showRide(on){
+    if(active===on) return;
+    active=on;
+    $('status').classList.toggle('on',on);
+    $('status').textContent=on?(native?'Cues on':'Simulating'):'Cues off';
+    start.classList.toggle('on',on);
+    start.textContent=native?(on?'Stop ride':'Start ride'):(on?'Stop simulation':'Simulate ride');
+    dots.classList.toggle('full',on && !native);
+    dots.hidden=demo.hidden=!!native && on;
+    play(on && !native);
+}
+if(!native) start.textContent='Simulate ride';
+start.onclick=()=>native?native.toggle():showRide(!active);
+demo.onclick=()=>active?showRide(false):play(!playing);
+window.onresize=()=>{if(!playing)draw()};
+</script>
+</html>
