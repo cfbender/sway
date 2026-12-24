@@ -8,7 +8,7 @@ For optional automatic rides, tap **Choose car**, grant Nearby devices access if
 
 Hold the phone in front of you, top edge up or pointing forward. The phone needs gravity and linear acceleration sensors. A gyroscope, when present, suppresses cues during fast rotations. Raising sensitivity reduces smoothing and lets smaller movements through without multiplying dot speed. Lower it if hand movements show up.
 
-Choose a dot color, size and opacity. During turns and speed changes the whole pattern moves, fading at the edges. Stronger acceleration brings in more dots. When motion settles, the extras fade and the rows ease back into place over 1.6 seconds. The preview uses synthetic motion, starting with a short right turn, a long left turn and acceleration.
+Choose a dot color, size and opacity. During turns and speed changes the whole pattern moves. Stronger acceleration brings in more dots. Outgoing dots merge into nearby dots that remain visible, or fade if they're too far away. When motion settles, the rows ease back into place over 1.6 seconds. The preview uses synthetic motion, starting with a short right turn, a long left turn and acceleration.
 
 **Live contrast is optional.** After starting a ride, tap **Live contrast** and approve Android's full-screen sharing prompt. Sway samples brightness around each dot from reduced-resolution screen frames and switches between black and white. Frames are processed locally, never saved or transmitted. Protected surfaces may appear blank. Tap **Stop sharing**, hide the dots or end the ride to stop capture. Automatic rides never enable sharing. Sway needs no location or network access.
 

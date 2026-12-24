@@ -18,8 +18,8 @@ figure{position:relative;overflow:hidden;border-radius:26px;margin:0;height:clam
 figure svg{width:100%;height:100%;display:block}
 #dots{position:absolute;inset:0;pointer-events:none;opacity:.82}
 #dots.full{position:fixed;z-index:2}
-i{position:absolute;background:var(--fill);box-shadow:0 0 0 1px var(--ring);border-radius:100%;width:var(--diam);height:var(--diam)}
-#dots.invert{mix-blend-mode:difference;--fill:white!important;--ring:transparent!important}
+i{position:absolute;background:var(--fill);border-radius:100%;width:var(--diam);height:var(--diam)}
+#dots.invert{mix-blend-mode:difference;--fill:white!important}
 label,.caption,#colorTitle{display:flex;align-items:center;justify-content:space-between}
 label,#colorTitle{font-weight:600;margin-top:22px}
 output,#colorName{color:var(--mint);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
@@ -148,7 +148,6 @@ function renderSettings(){
         if(selected) $('colorName').textContent=name;
     });
     dots.style.setProperty('--fill',hex(settings.color));
-    dots.style.setProperty('--ring',settings.color===palette.Ink?'#fffd':'#000c');
     dots.style.setProperty('--diam',(8 + 3*settings.size)+'px');
     dots.style.opacity=.79*settings.opacity/100;
 }
@@ -161,19 +160,46 @@ function smooth(value){
     const t=Math.max(0,Math.min(1,value));
     return t*t*(3-2*t);
 }
-const particles=seeds.map(()=>dots.appendChild(document.createElement('i')));
+const particles=seeds.map(([side])=>({side,style:dots.appendChild(document.createElement('i')).style,peak:0}));
 function draw(){
+    const stripHeight=dots.clientHeight;
     seeds.forEach(([side,u,v,size,rank],i)=>{
         const dx=u+side*x, dy=v+y;
         const inset=dx-Math.floor(dx), height=(dy-Math.floor(dy))*1.11;
         const edge=Math.max(0,Math.min(1,Math.min(inset,1-inset)/.24,Math.min(height,1-height)/.08));
-        const style=particles[i].style;
+        const p=particles[i];
         const alpha=rank===0?1:smooth((strength*14-rank+1)/3);
-        style.opacity=alpha*smooth(edge);
+        p.wrapped=Math.abs(p.inset-inset)>.5 || Math.abs(p.height-height)>.5;
+        if(p.wrapped || !strength) p.peak=0;
+        p.inset=inset; p.height=height; p.size=size*edge; p.alpha=alpha*smooth(edge);
+    });
+    for(const p of particles){
+        let {side,style,inset,height,size,alpha}=p;
+        if(alpha>=p.peak || !alpha) p.target=null;
+        else if(!p.target && p.peak>.1){
+            let nearestGap=2;
+            for(const q of particles){
+                if(q===p || side!==q.side || q.alpha<1) continue;
+                const distance=Math.hypot((q.inset-inset)*64,(q.height-height)*stripHeight);
+                const gap=distance-(4+1.5*settings.size)*(p.peakSize+q.size);
+                if(gap<nearestGap){ nearestGap=gap; p.target=q; }
+            }
+        }
+        if(p.target && (!p.target.alpha || p.target.wrapped)) p.target=null;
+        if(p.target){
+            const t=smooth(1-alpha/p.peak);
+            inset+=(p.target.inset-inset)*t;
+            height+=(p.target.height-height)*t;
+            size=p.peakSize*(1-smooth((t-.65)/.35));
+            alpha=p.peak;
+        }else{
+            p.peak=alpha; p.peakSize=size;
+        }
+        style.opacity=alpha;
         style.left=side>0?inset*64+'px':`calc(100% - ${inset*64}px)`;
         style.top=height*100+'%';
-        style.transform=`translate(-50%,-50%) scale(${size*edge})`;
-    });
+        style.transform=`translate(-50%,-50%) scale(${size})`;
+    }
 }
 draw();
 function animate(now){

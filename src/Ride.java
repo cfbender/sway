@@ -208,25 +208,18 @@ public class Ride extends Service implements SensorEventListener {
         }
 
         protected void onDraw(Canvas canvas) {
-            float dp = getResources().getDisplayMetrics().density;
             long now = getDrawingTime();
             if (now > lastFrame) {
                 flow.advance(Math.min(.05, (now - lastFrame) / 1000.), motion.x, motion.y);
                 lastFrame = now;
             }
             index = 0;
-            flow.draw(left, (inset, height, scale, alpha) -> {
+            flow.draw(left, (double) getHeight() / getWidth(), radius / getWidth(), (inset, height, scale, alpha) -> {
                 int slot = index++;
                 float x = xs[slot] = (float) (getWidth() * (left ? inset : 1 - inset));
                 float y = ys[slot] = (float) (getHeight() * height);
                 if (alpha * scale < .005) return;
                 int fill = contrast == null ? color : (light[slot] ? 0xff111719 : Color.WHITE);
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(dp * (float) scale);
-                paint.setColor(Color.luminance(fill) > .4f ? Color.BLACK : Color.WHITE);
-                paint.setAlpha((int) (opacity * alpha * (contrast == null ? .8 : .26)));
-                canvas.drawCircle(x, y, (radius + dp / 2) * (float) scale, paint);
-                paint.setStyle(Paint.Style.FILL);
                 paint.setColor(fill);
                 paint.setAlpha((int) (opacity * alpha));
                 canvas.drawCircle(x, y, radius * (float) scale, paint);
