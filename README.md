@@ -4,7 +4,7 @@ The car turns right. The dots drift left. You keep reading.
 
 ![White dots drift across the screen through a right turn and a sweeping left turn in Sway’s simulated ride.](docs/turns.gif)
 
-At rest, five dots line each edge of your Android screen. As the car moves, more dots join in and drift across the whole screen. Tap **Preview motion** to try those turns from your couch. After a little nudge, the dots glide back into line. After a hard stop, they fade out in place and two steady rows fade back in.
+At rest, five dots line each edge of your Android screen. As the car moves, more dots join in and drift across the whole screen. Tap **Preview motion** to try those turns from your couch. After a little nudge, the dots glide back into line. After a hard stop, the two steady rows reappear as the moving dots fade in place.
 
 ## On your next ride
 

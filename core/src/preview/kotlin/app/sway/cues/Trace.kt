@@ -12,7 +12,7 @@ fun main(args: Array<String>) {
         out.write("const seeds=[")
         for (side in intArrayOf(1, -1)) {
             Bubbles.seeds(side == 1) { u, v, size, rank ->
-                out.write(String.format(Locale.ROOT, "[%d,%.8f,%.8f,%.2f,%.0f],", side, u, v, size, rank))
+                out.write(String.format(Locale.ROOT, "[%d,%.8f,%.8f,%.8f,%.0f],", side, u, v, size, rank))
             }
         }
         out.write("],traces=[")

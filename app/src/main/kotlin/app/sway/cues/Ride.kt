@@ -265,9 +265,9 @@ class Ride : Service(), SensorEventListener {
     private inner class Dots : View(this@Ride) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val origin = IntArray(2)
-        val xs = FloatArray(Bubbles.COUNT)
-        val ys = FloatArray(Bubbles.COUNT)
-        val light = BooleanArray(Bubbles.COUNT)
+        val xs = FloatArray(Bubbles.MAX_COUNT)
+        val ys = FloatArray(Bubbles.MAX_COUNT)
+        val light = BooleanArray(Bubbles.MAX_COUNT)
         var index = 0
 
         fun sample(frame: Image, screen: Point) {

@@ -160,11 +160,49 @@ function smooth(value){
     const t=Math.max(0,Math.min(1,value));
     return t*t*(3-2*t);
 }
-const particles=seeds.map(()=>({style:dots.appendChild(document.createElement('i')).style,peak:0}));
+let motionTime=0,travel=0;
+const dotStyle=()=>dots.appendChild(document.createElement('i')).style;
+const particles=seeds.map((seed,index)=>({style:dotStyle(),rank:seed[4],index}));
+const outgoing=seeds.map(()=>({style:dotStyle(),alpha:0}));
+function resetDot(p){
+    p.target=null;
+    p.visible=0;
+    p.dimming=false;
+    p.finishAt=p.returnAt=null;
+}
+function fadeOpacity(p,requested){
+    if(p.dimming && requested>p.visible && p.finishAt===null){
+        p.finishFrom=p.visible;
+        p.finishAt=motionTime+.3;
+    }
+    let next=requested;
+    if(p.finishAt!==null){
+        next=Math.min(p.visible,requested,p.finishFrom*smooth((p.finishAt-motionTime)/.3));
+        if(next===0){ p.finishAt=null; p.returnAt=motionTime; }
+    }else if(p.returnAt!==null){
+        next=Math.min(next,smooth((motionTime-p.returnAt)/.3));
+    }
+    p.dimming=next>0 && (next<p.visible || (next===p.visible && p.dimming));
+    p.visible=next;
+    return next;
+}
+function clearField(){
+    x=y=strength=glide=motionTime=travel=0;
+    needsFade=false;
+    for(const p of particles) resetDot(p);
+}
+clearField();
 function draw(){
     const w=dots.clientWidth,h=dots.clientHeight;
     if(!w || !h) return;
+    const spread=smooth((travel-.14)/.8);
     seeds.forEach(([side,u,v,size,rank],i)=>{
+        if(rank===0){
+            const home=(.13+(i%26)*.185)/1.11;
+            u=.32+(u-.32)*spread;
+            v=home+(v-home)*spread;
+            size=1+(size-1)*spread;
+        }
         const start=rank===0?u*64/w:u/2;
         const dx=(side>0?start:1-start)+x*64/w, dy=v+y;
         const inset=dx-Math.floor(dx), height=(dy-Math.floor(dy))*1.11;
@@ -172,32 +210,33 @@ function draw(){
         const p=particles[i];
         const alpha=rank===0?1:smooth((strength*14-rank+1)/3);
         p.wrapped=Math.abs(p.inset-inset)>.5 || Math.abs(p.height-height)>.5;
-        if(p.wrapped || !strength) p.peak=0;
         p.inset=inset; p.height=height; p.size=size*edge; p.alpha=alpha*smooth(edge);
+        if(p.wrapped) resetDot(p);
+        if(!p.alpha) p.target=null;
     });
+    const incoming=fade?smooth(fade):1;
+    for(const p of outgoing) p.style.opacity=p.alpha*(1-incoming);
     for(const p of particles){
         let {style,inset,height,size,alpha}=p;
-        if(alpha>=p.peak || !alpha) p.target=null;
-        else if(!p.target && p.peak>.1){
+        if(p.target && (!p.target.alpha || p.target.wrapped)) p.target=null;
+        if(!p.target && alpha>.05 && p.rank>0){
             let nearestGap=2;
             for(const q of particles){
-                if(q===p || q.alpha<1) continue;
+                if(q.rank>p.rank || (q.rank===p.rank && q.index>=p.index)) continue;
+                if(q.alpha<.1 || q.target) continue;
                 const distance=Math.hypot((q.inset-inset)*w,(q.height-height)*h);
-                const gap=distance-(4+1.5*settings.size)*(p.peakSize+q.size);
-                if(gap<nearestGap){ nearestGap=gap; p.target=q; }
+                const gap=distance-(4+1.5*settings.size)*(size+q.size);
+                if(gap<nearestGap){ nearestGap=gap; p.target=q; p.mergeStart=motionTime; }
             }
         }
-        if(p.target && (!p.target.alpha || p.target.wrapped)) p.target=null;
         if(p.target){
-            const t=smooth(1-alpha/p.peak);
+            const t=smooth((motionTime-p.mergeStart)/.18);
             inset+=(p.target.inset-inset)*t;
             height+=(p.target.height-height)*t;
-            size=p.peakSize*(1-smooth((t-.65)/.35));
-            alpha=p.peak;
-        }else{
-            p.peak=alpha; p.peakSize=size;
+            size*=1-t;
+            alpha*=1-t;
         }
-        style.opacity=alpha*smooth(1-fade);
+        style.opacity=fadeOpacity(p,alpha*incoming);
         style.left=inset*100+'%';
         style.top=height*100+'%';
         style.transform=`translate(-50%,-50%) scale(${size})`;
@@ -210,27 +249,37 @@ function animate(now){
     last=now;
     const vx=trace[2*step]/10000, vy=trace[2*step+1]/10000;
     const speed=Math.min(1,Math.hypot(vx,vy));
+    if(fade>0){
+        fade+=dt/.8;
+        if(fade>=1) fade=0;
+    }
     const mix=1-Math.exp(-dt/.16);
     driftX+=(vx-driftX)*mix; driftY+=(vy-driftY)*mix;
     if(speed>=.12 || (speed>.015 && Math.hypot(driftX,driftY)>.065)){
-        fade=Math.max(0,fade-dt/.8);
+        motionTime+=dt;
+        travel+=dt*speed;
         glide=0;
         x+=dt*vx*1.08; y+=dt*vy*.27;
         if(speed>=.3 || Math.hypot(x/.16,y/.012)>1) needsFade=true;
         const target=(.18+.82*speed)*smooth(speed/.18);
         strength+=(target-strength)*(1-Math.exp(-dt*(target>strength?7:2.5)));
-    }else if(strength>0 && !needsFade && !fade){
+    }else if(strength>0 && !needsFade){
+        motionTime+=dt;
         const remaining=smooth(1-glide);
         glide+=dt/.8;
-        if(glide>=1) x=y=strength=driftX=driftY=glide=0;
+        if(glide>=1) clearField();
         else{
             const ratio=smooth(1-glide)/remaining;
-            x*=ratio; y*=ratio; strength*=ratio;
+            x*=ratio; y*=ratio; strength*=ratio; travel*=ratio;
         }
-    }else if(strength>0){
-        fade=Math.min(1,fade+dt/.8);
-        if(fade===1){ x=y=strength=driftX=driftY=0; needsFade=false; }
-    }else fade=Math.max(0,fade-dt/.8);
+    }else if(strength>0 && !fade){
+        particles.forEach((p,i)=>{
+            outgoing[i].style.cssText=p.style.cssText;
+            outgoing[i].alpha=p.visible;
+        });
+        clearField();
+        fade=dt/.8;
+    }
     draw();
     demo.textContent='Ⅱ  '+(speed<.04?'Cruising':Math.abs(vx)>Math.abs(vy)?(vx>0?'Turning left':'Turning right'):(vy>0?'Accelerating':'Braking'));
     frame=requestAnimationFrame(animate);
@@ -239,8 +288,8 @@ function play(on){
     cancelAnimationFrame(frame);
     playing=on;
     began=last=performance.now();
-    x=y=strength=driftX=driftY=fade=glide=0;
-    needsFade=false;
+    driftX=driftY=fade=0;
+    clearField();
     if(on) animate(began);
     else { draw(); demo.textContent='▷  Preview motion'; }
 }
