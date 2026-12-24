@@ -154,8 +154,8 @@ function renderSettings(){
 for(const key of ['sensitivity','opacity']) $(key).oninput=e=>change(key,Number(e.target.value));
 Array.from($('size').children).forEach((b,i)=>b.onclick=()=>change('size',i));
 renderSettings();
-let x=0,y=0,strength=0,last=0;
-let returning=null;
+let x=0,y=0,strength=0,last=0,driftX=0,driftY=0;
+let fade=0,glide=0,needsFade=false;
 function smooth(value){
     const t=Math.max(0,Math.min(1,value));
     return t*t*(3-2*t);
@@ -195,7 +195,7 @@ function draw(){
         }else{
             p.peak=alpha; p.peakSize=size;
         }
-        style.opacity=alpha;
+        style.opacity=alpha*smooth(1-fade);
         style.left=side>0?inset*64+'px':`calc(100% - ${inset*64}px)`;
         style.top=height*100+'%';
         style.transform=`translate(-50%,-50%) scale(${size})`;
@@ -208,20 +208,27 @@ function animate(now){
     last=now;
     const vx=trace[2*step]/10000, vy=trace[2*step+1]/10000;
     const speed=Math.min(1,Math.hypot(vx,vy));
-    if(speed>.015){
-        returning=null;
+    const mix=1-Math.exp(-dt/.16);
+    driftX+=(vx-driftX)*mix; driftY+=(vy-driftY)*mix;
+    if(speed>=.12 || (speed>.015 && Math.hypot(driftX,driftY)>.065)){
+        fade=Math.max(0,fade-dt/.8);
+        glide=0;
         x+=dt*vx*1.08; y+=dt*vy*.27;
-        const target=.18+.82*speed;
+        if(speed>=.3 || Math.hypot(x/.16,y/.012)>1) needsFade=true;
+        const target=(.18+.82*speed)*smooth(speed/.18);
         strength+=(target-strength)*(1-Math.exp(-dt*(target>strength?7:2.5)));
+    }else if(strength>0 && !needsFade && !fade){
+        const remaining=smooth(1-glide);
+        glide+=dt/.8;
+        if(glide>=1) x=y=strength=driftX=driftY=glide=0;
+        else{
+            const ratio=smooth(1-glide)/remaining;
+            x*=ratio; y*=ratio; strength*=ratio;
+        }
     }else if(strength>0){
-        if(!returning) returning={x,y,strength,elapsed:0};
-        returning.elapsed+=dt;
-        const t=smooth(returning.elapsed/1.6);
-        x=returning.x+(Math.round(returning.x)-returning.x)*t;
-        y=returning.y+(Math.round(returning.y*6)/6-returning.y)*t;
-        strength=returning.strength*(1-t);
-        if(t===1) x=y=strength=0;
-    }
+        fade=Math.min(1,fade+dt/.8);
+        if(fade===1){ x=y=strength=driftX=driftY=0; needsFade=false; }
+    }else fade=Math.max(0,fade-dt/.8);
     draw();
     demo.textContent='Ⅱ  '+(speed<.04?'Cruising':Math.abs(vx)>Math.abs(vy)?(vx>0?'Turning left':'Turning right'):(vy>0?'Accelerating':'Braking'));
     frame=requestAnimationFrame(animate);
@@ -230,8 +237,8 @@ function play(on){
     cancelAnimationFrame(frame);
     playing=on;
     began=last=performance.now();
-    returning=null;
-    x=y=strength=0;
+    x=y=strength=driftX=driftY=fade=glide=0;
+    needsFade=false;
     if(on) animate(began);
     else { draw(); demo.textContent='▷  Preview motion'; }
 }

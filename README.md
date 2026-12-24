@@ -4,7 +4,7 @@ The car turns right. The dots drift left. You keep reading.
 
 ![White dots drift along both edges through a right turn and a sweeping left turn in Sway’s simulated ride.](docs/turns.gif)
 
-Sway adds motion cues to the edges of whatever you're looking at on Android. Tap **Preview motion** to try those turns from your couch. Stick around for the acceleration and watch more dots join in. As things settle, dots that are almost touching merge. The others fade or ease back into line.
+Sway adds motion cues to the edges of whatever you're looking at on Android. Tap **Preview motion** to try those turns from your couch. Stick around for the acceleration and watch more dots join in. After a little nudge, the dots glide back into line. After a hard stop, they fade out in place and two steady rows fade back in.
 
 ## On your next ride
 
@@ -34,12 +34,19 @@ Pick a car you ride in as a passenger. Sway only knows whether Bluetooth is conn
 
 You'll need Android 8 or newer and a phone with gravity and linear acceleration sensors. If the phone has a gyroscope, Sway also uses it to filter out quick rotations.
 
-Install JDK 21, Android SDK Platform 35 and Build Tools 35.0.0. Set `ANDROID_HOME` to your SDK directory, then run:
+Open the project in Android Studio or install JDK 21, Android SDK Platform 35 and Build Tools 35.0.0. For the command line, set `ANDROID_HOME` to your SDK directory and run:
 
 ```sh
-./build.sh
+./gradlew :core:test :app:assembleDebug
 ```
 
-The script runs the tests, generates the preview motion, builds `build/Sway.apk` and verifies its signature. Keep `build/debug.jks` locally so you can install updates over your test build. Don't use that key for distribution.
+Grab `app/build/outputs/apk/debug/app-debug.apk`. Gradle signs it with your local Android debug key. If you built an earlier version with `build.sh`, keep a copy of `build/debug.jks` outside the build directory. Android needs the same signing key to install an update over an existing app.
 
-Want to try the preview in a browser? After building, run `python3 -m http.server --bind 127.0.0.1 --directory assets` and open the address it prints. **Simulate ride** uses synthetic motion. You'll need a real phone to check taps in other apps, rotation, notification controls and how the dots feel on a ride.
+## Try it in a browser
+
+```sh
+./gradlew :app:preview
+python3 -m http.server --bind 127.0.0.1 --directory app/build/preview
+```
+
+Open the address Python prints and click **Simulate ride**. Gradle generates the preview using the same Kotlin motion filter as the app. You'll need a real phone to check taps in other apps, rotation, notification controls and how the dots feel on a ride.

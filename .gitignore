@@ -1,2 +1,7 @@
-/build/
-/assets/traces.js
+build/
+.gradle/
+.kotlin/
+.idea/
+local.properties
+*.jks
+*.keystore
